@@ -12,7 +12,7 @@ class PeriodAlghoritms:
     def __init__(self):
         self.data = CollectData.fetch_prices()
 
-    def get_cheap_periods(self, price_limit: float = 10.0) -> list[dict[str: list[float] | int]]:
+    def get_cheap_periods(self, price_limit: float = 10.0) -> list[dict[str: list[dict[str: float | int]] | int]]:
         """
         Возвращает список периодов когда энергия дешевле или равна
         заданному лимиту в формате
@@ -35,7 +35,7 @@ class PeriodAlghoritms:
                 if current is None:
                     current = {"start": ts, "prices": []}
 
-                current["prices"].append(price)
+                current["prices"].append({"price": price, "timestamp": ts})
                 current["end"] = ts
 
             else:
