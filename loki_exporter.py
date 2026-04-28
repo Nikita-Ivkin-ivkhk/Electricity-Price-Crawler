@@ -8,27 +8,33 @@ load_dotenv()
 LOKI_URL = os.getenv("LOKI_URL")
 
 def to_loki_logs(periods):
-    logs = []
+    streams = []
 
     for p in periods:
-        logs.append({
-            "stream": "electricity",
-            "values": [
-                [
-                    str(p["start"] * 1_000_000_000),
-                    json.dumps({
-                        "start": p["start"],
-                        "end": p["end"],
-                        "prices": p["prices"],
-                        "min": min(p["prices"]),
-                        "max": max(p["prices"]),
-                        "avg": sum(p["prices"]) / len(p["prices"])
-                    })
-                ]
-            ]
+        values = []
+
+        for point in p["prices"]:
+            log_line = json.dumps({
+                "price": point["price"],
+                "timestamp": point["timestamp"],
+                "period_start": p["start"],
+                "period_end": p["end"]
+            })
+
+            # Loki требует nanoseconds
+            values.append([
+                str(point["timestamp"] * 1_000_000_000),
+                log_line
+            ])
+
+        streams.append({
+            "stream": {
+                "job": "electricity"
+            },
+            "values": values
         })
 
-    return logs
+    return streams
 
 
 def push_to_loki(periods):
@@ -39,6 +45,10 @@ def push_to_loki(periods):
     payload = {
         "streams": to_loki_logs(periods)
     }
+    print("Pushing to Loki...")
 
-    r = requests.post(LOKI_URL, json=payload)
-    print(r.status_code, r.text)
+    try:
+        r = requests.post(LOKI_URL, json=payload)
+        print(r.status_code, r.text)
+    except Exception as e:
+        print("Error pushing to Loki:", e)
